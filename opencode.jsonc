@@ -18,8 +18,6 @@
     { "action": "shell", "resource": "git push *", "effect": "ask" },
     { "action": "shell", "resource": "git rebase *", "effect": "ask" },
     { "action": "shell", "resource": "git reset *", "effect": "ask" },
-    // File searching and manipulation
-    { "action": "shell", "resource": "rm *", "effect": "ask" },
   ],
   "mcp": {
     "servers": {
