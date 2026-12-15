@@ -99,7 +99,6 @@ Write high-signal tests only—add a test when its failure proves something is a
 - **Verify end-to-end:** Do not mark a task complete until all relevant tests and checks pass, or explicitly report any environment blocker preventing verification.
 
 <!-- codebase-memory-mcp:start -->
-
 # Codebase Memory
 
 ## Codebase Knowledge Graph (codebase-memory-mcp)
@@ -108,7 +107,6 @@ This project uses codebase-memory-mcp to maintain a knowledge graph of the codeb
 ALWAYS prefer MCP graph tools over grep/glob/file-search for code discovery.
 
 ### Priority Order
-
 1. `search_graph` — find functions, classes, routes, variables by pattern
 2. `trace_path` — trace who calls a function or what it calls
 3. `get_code_snippet` — read specific function/class source code
@@ -117,26 +115,25 @@ ALWAYS prefer MCP graph tools over grep/glob/file-search for code discovery.
 6. `get_architecture` — high-level project summary
 
 ### Evidence tiers
-
 - **Scout (Tier 1):** quick positive lookup with few calls and targeted source checks. Mark it provisional; do not make negative or exhaustive claims.
 - **Verify (Tier 2, default):** task-directed graph evidence, relevant trace directions, exact snippets for material claims, and relevant pagination.
 - **Auditor (Tier 3):** bounded-scope full verification with current generation, complete relevant pagination, both call directions and broader relationships when material, and every limitation disclosed.
 - After candidate paths are known in any tier, call `check_index_coverage` once with every evidence path. Add relevant scopes for negative or exhaustive claims. A clean result means no recorded gap, not proof of completeness. For partial, skipped, excluded, stale, pending, or unknown coverage, read/grep the reported ranges or scope before relying on graph results.
 
 ### When to fall back to grep/glob
-
 - Searching for string literals, error messages, config values
 - Searching non-code files (Dockerfiles, shell scripts, configs)
 - When MCP tools return insufficient results
 
-### Examples
+### Calling tools
+`tool(param=...)` here is shorthand for a tool name plus its parameters, not literal syntax. Native MCP call: tool `search_graph` with arguments `{"project": "<name from list_projects>", "name_pattern": ".*OrderHandler.*"}`. Code-execution harness: e.g. `tools["codebase-memory-mcp"].search_graph({ project: "<name from list_projects>", name_pattern: ".*OrderHandler.*" })`. List the server's tools before assuming one is missing.
 
+### Examples (shorthand)
 - Find a handler: `search_graph(name_pattern=".*OrderHandler.*")`
 - Who calls it: `trace_path(function_name="OrderHandler", direction="inbound")`
 - Read source: `get_code_snippet(qualified_name="pkg/orders.OrderHandler")`
 
 ### Session resets and subagents
-
 - At session start or after compaction, confirm the nearest graph project and generation with `list_projects` or `index_status`, then choose Scout, Verify, or Auditor.
 - The graph project is the `list_projects` entry whose `root_path` contains your working directory; pass its `name` (or the absolute directory itself) as `project`, never a repo or folder name.
 - Before spawning a subagent, query the graph and coverage in the parent. Pass the tier, project, generation/freshness, bounded scope, queries and pagination state, qualified symbols, paths, call-chain findings, coverage evidence with ranges/reasons, source fallback already performed, and unresolved questions in the delegated task context.
