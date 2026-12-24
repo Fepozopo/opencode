@@ -11,10 +11,21 @@ Use OpenCode V2, not V1, with these files.
 - `cli.json`: terminal preferences; V2 no longer reads `tui.json`.
 - `agents/`, `commands/`, and `skills/`: globally discovered definitions.
 - `plugins/cbm-augment.ts`: the locally maintained V2 codebase-memory plugin.
+- `plugins/effective-prompt/`: an in-memory viewer for assembled model requests.
 - `AGENTS.md`: shared instructions, unchanged by migration.
 
 Install the pinned plugin dependency with `npm ci`. Run its isolated regression
 tests with `npm test` using Node.js 22.18 or newer.
+
+In a TUI session, run `/effective-prompt` to inspect the latest captured
+agent-loop request. Before a request is captured, it shows a preview from
+OpenCode's experimental context API without sending a message. The preview
+includes system and tool text, but only references to message bodies; it is not
+necessarily the exact next request. Captures include system instructions,
+messages, tools, and request overrides. Either view can contain sensitive
+information. The plugin retains only the latest snapshot for up to five
+sessions in server memory, and clears them on plugin reload. Later plugin hooks
+and provider-specific conversion may change the final request.
 
 The MCP executable remains `/Users/fepozopo/.local/bin/codebase-memory-mcp`.
 The plugin adds graph routing before model requests (including after compaction),
