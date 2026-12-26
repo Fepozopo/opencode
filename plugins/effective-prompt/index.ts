@@ -1,6 +1,7 @@
 /** Capture the most recent agent-loop system instructions for the TUI viewer. */
 import { Plugin } from '@opencode/plugin';
 import { EffectivePrompt } from './rpc.ts';
+import { formatInstructions } from './format.ts';
 
 // Bound the number of sessions retained; snapshots disappear on plugin reload.
 const MAX_SESSIONS = 5;
@@ -12,10 +13,8 @@ export default Plugin.define({
 
     await ctx.session.hook('context', (event) => {
       try {
-        // Serialize immediately: subsequent hooks may mutate the same event.
-        const text = JSON.stringify({
-          system: event.system.map((part) => part.text),
-        }, null, 2);
+        // Copy the text immediately: subsequent hooks may mutate the same event.
+        const text = formatInstructions(event.system.map((part) => part.text));
         snapshots.delete(event.sessionID);
         snapshots.set(event.sessionID, text);
         if (snapshots.size > MAX_SESSIONS) snapshots.delete(snapshots.keys().next().value!);

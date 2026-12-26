@@ -9,12 +9,12 @@ test('uses the captured request for the specified session and location', async (
     async get(input, options) {
       assert.deepEqual(input, { sessionID: 'ses_one' });
       assert.deepEqual(options, { location });
-      return { found: true, text: '{"system":"captured"}' };
+      return { found: true, text: 'captured\ninstructions' };
     },
   };
   const context = { async contextRaw() { assert.fail('preview must not be requested'); } };
   assert.deepEqual(await readPrompt(viewer, context, 'ses_one', location), {
-    title: 'Latest captured system instructions', text: '{"system":"captured"}',
+    title: 'Latest captured system instructions', text: 'captured\ninstructions',
   });
 });
 
@@ -24,7 +24,8 @@ test('requests and labels a preview when no capture exists', async () => {
     async contextRaw(input) {
       assert.deepEqual(input, { sessionID: 'ses_new', includePrompt: true });
       return { data: { source: 'estimated', parts: [
-        { slot: 'system', text: 'instructions' },
+        { slot: 'system', text: 'first line\nsecond line' },
+        { slot: 'system', text: 'other instructions' },
         { slot: 'tools', text: 'private tool' },
         { slot: 'messages', text: 'private message' },
       ] } };
@@ -32,9 +33,7 @@ test('requests and labels a preview when no capture exists', async () => {
   };
   const result = await readPrompt(viewer, context, 'ses_new', { directory: '/project' });
   assert.match(result.title, /preview.*not a capture/i);
-  assert.deepEqual(JSON.parse(result.text), {
-    system: ['instructions'],
-  });
+  assert.equal(result.text, 'first line\nsecond line\n\n──────────\n\nother instructions');
 });
 
 test('accepts an unwrapped context index and excludes non-system parts', async () => {
@@ -44,7 +43,7 @@ test('accepts an unwrapped context index and excludes non-system parts', async (
     { slot: 'tools', text: 'tool definition' },
   ] }; } };
   const result = await readPrompt(viewer, context, 'ses_new', undefined);
-  assert.deepEqual(JSON.parse(result.text), { system: ['AGENTS.md instructions'] });
+  assert.equal(result.text, 'AGENTS.md instructions');
 });
 
 test('propagates preview failures rather than displaying an empty prompt', async () => {

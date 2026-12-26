@@ -32,13 +32,13 @@ test('captures each session without mutating the request and replaces its previo
   const original = structuredClone(event);
   hook(event);
   assert.deepEqual(event, original);
-  assert.deepEqual(JSON.parse((await get({ sessionID: 'one' })).text), { system: ['original'] });
+  assert.equal((await get({ sessionID: 'one' })).text, 'original');
   event.system[0].text = 'later mutation';
-  assert.equal(JSON.parse((await get({ sessionID: 'one' })).text).system[0], 'original');
+  assert.equal((await get({ sessionID: 'one' })).text, 'original');
   hook(request('two', 'other'));
   hook(request('one', 'new request'));
-  assert.equal(JSON.parse((await get({ sessionID: 'one' })).text).system[0], 'new request');
-  assert.equal(JSON.parse((await get({ sessionID: 'two' })).text).system[0], 'other');
+  assert.equal((await get({ sessionID: 'one' })).text, 'new request');
+  assert.equal((await get({ sessionID: 'two' })).text, 'other');
   assert.deepEqual(await get({ sessionID: 'missing' }), { found: false, text: '' });
 });
 
@@ -52,11 +52,20 @@ test('evicts the least recently captured session after five sessions', async () 
   assert.equal((await get({ sessionID: 'six' })).found, true);
 });
 
-test('an unserializable system prompt does not block the model call or expose a stale snapshot', async () => {
+test('displays captured instruction sections with their line breaks intact', async () => {
+  const { hook, get } = await setup();
+  const event = request('one', 'first line\nsecond line');
+  event.system.push({ type: 'text', text: 'another section' });
+  hook(event);
+  assert.equal((await get({ sessionID: 'one' })).text,
+    'first line\nsecond line\n\n──────────\n\nanother section');
+});
+
+test('an invalid system prompt does not block the model call or expose a stale snapshot', async () => {
   const { hook, get } = await setup();
   const event = request('one', 'first');
   hook(event);
-  event.system[0].text = 1n;
+  event.system = null;
   assert.doesNotThrow(() => hook(event));
   assert.deepEqual(await get({ sessionID: 'one' }), { found: false, text: '' });
 });

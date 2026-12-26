@@ -1,4 +1,6 @@
 /** Select captured system instructions or obtain an on-demand preview. */
+import { formatInstructions } from './format.ts';
+
 export interface ViewerClient {
   /** Reads the last system instructions captured for a session at the specified location. */
   get(input: { sessionID: string }, options: { location: unknown }): Promise<{ found: boolean; text: string }>;
@@ -18,7 +20,7 @@ export interface ContextClient {
  * @param context Client for OpenCode's experimental raw-context API.
  * @param sessionID The session to inspect.
  * @param location The session location used to select the RPC instance.
- * @returns Display title and JSON text; API errors propagate to the caller.
+ * @returns Display title and formatted instruction text; API errors propagate to the caller.
  */
 export async function readPrompt(
   viewer: ViewerClient,
@@ -34,8 +36,8 @@ export async function readPrompt(
   const data = 'data' in preview ? preview.data : preview;
   return {
     title: 'System instructions preview (not a capture)',
-    text: JSON.stringify({
-      system: data.parts.filter((part) => part.slot === 'system').map((part) => part.text),
-    }, null, 2),
+    text: formatInstructions(data.parts
+      .filter((part) => part.slot === 'system' && typeof part.text === 'string')
+      .map((part) => part.text as string)),
   };
 }

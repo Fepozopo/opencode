@@ -19,7 +19,8 @@ tests with `npm test` using Node.js 22.18 or newer.
 
 In a TUI session, run `/effective-prompt` to inspect the system instructions
 captured from the latest agent-loop request. The initial instructions include
-global and applicable project `AGENTS.md` files. Nested instruction files
+global and applicable project `AGENTS.md` files. The viewer displays instruction
+text with section separators rather than JSON. Nested instruction files
 discovered later, and instruction updates added to session history, are not
 included in this system-only view. Before a capture, the viewer filters a preview
 from OpenCode's experimental context API without sending a message; that
