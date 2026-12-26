@@ -1,4 +1,4 @@
-/** TUI command for inspecting a captured request or an on-demand preview. */
+/** TUI command for inspecting captured system instructions or an on-demand preview. */
 import { Plugin } from '@opencode/plugin/tui';
 import { EffectivePrompt } from './rpc.ts';
 import { readPrompt, type ContextClient, type ViewerClient } from './viewer.ts';
@@ -13,7 +13,7 @@ export default Plugin.define({
       commands: [{
         id: 'effective-prompt.show',
         title: 'Show effective prompt',
-        description: 'Inspect the latest assembled request or a context preview',
+        description: 'Inspect system instructions from the latest request or a preview',
         palette: true,
         slash: { name: 'effective-prompt' },
         async run() {

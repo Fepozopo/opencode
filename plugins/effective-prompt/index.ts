@@ -1,4 +1,4 @@
-/** Capture the most recent assembled agent-loop request for the TUI viewer. */
+/** Capture the most recent agent-loop system instructions for the TUI viewer. */
 import { Plugin } from '@opencode/plugin';
 import { EffectivePrompt } from './rpc.ts';
 
@@ -14,13 +14,7 @@ export default Plugin.define({
       try {
         // Serialize immediately: subsequent hooks may mutate the same event.
         const text = JSON.stringify({
-          sessionID: event.sessionID,
-          agent: event.agent,
-          model: event.model,
-          system: event.system,
-          messages: event.messages,
-          tools: event.tools,
-          options: event.options,
+          system: event.system.map((part) => part.text),
         }, null, 2);
         snapshots.delete(event.sessionID);
         snapshots.set(event.sessionID, text);

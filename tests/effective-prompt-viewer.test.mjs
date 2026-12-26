@@ -14,7 +14,7 @@ test('uses the captured request for the specified session and location', async (
   };
   const context = { async contextRaw() { assert.fail('preview must not be requested'); } };
   assert.deepEqual(await readPrompt(viewer, context, 'ses_one', location), {
-    title: 'Latest assembled request', text: '{"system":"captured"}',
+    title: 'Latest captured system instructions', text: '{"system":"captured"}',
   });
 });
 
@@ -23,14 +23,28 @@ test('requests and labels a preview when no capture exists', async () => {
   const context = {
     async contextRaw(input) {
       assert.deepEqual(input, { sessionID: 'ses_new', includePrompt: true });
-      return { source: 'estimated', parts: [{ slot: 'system', text: 'instructions' }] };
+      return { data: { source: 'estimated', parts: [
+        { slot: 'system', text: 'instructions' },
+        { slot: 'tools', text: 'private tool' },
+        { slot: 'messages', text: 'private message' },
+      ] } };
     },
   };
   const result = await readPrompt(viewer, context, 'ses_new', { directory: '/project' });
-  assert.match(result.title, /preview.*not a captured request/i);
+  assert.match(result.title, /preview.*not a capture/i);
   assert.deepEqual(JSON.parse(result.text), {
-    source: 'estimated', parts: [{ slot: 'system', text: 'instructions' }],
+    system: ['instructions'],
   });
+});
+
+test('accepts an unwrapped context index and excludes non-system parts', async () => {
+  const viewer = { async get() { return { found: false, text: '' }; } };
+  const context = { async contextRaw() { return { parts: [
+    { slot: 'system', text: 'AGENTS.md instructions' },
+    { slot: 'tools', text: 'tool definition' },
+  ] }; } };
+  const result = await readPrompt(viewer, context, 'ses_new', undefined);
+  assert.deepEqual(JSON.parse(result.text), { system: ['AGENTS.md instructions'] });
 });
 
 test('propagates preview failures rather than displaying an empty prompt', async () => {

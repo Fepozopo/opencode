@@ -1,17 +1,20 @@
-/** Select a captured request or obtain an on-demand session-context preview. */
+/** Select captured system instructions or obtain an on-demand preview. */
 export interface ViewerClient {
-  /** Reads the last request captured for a session at the specified location. */
+  /** Reads the last system instructions captured for a session at the specified location. */
   get(input: { sessionID: string }, options: { location: unknown }): Promise<{ found: boolean; text: string }>;
 }
 
 export interface ContextClient {
   /** Reads the experimental context index, including system and tool text. */
-  contextRaw(input: { sessionID: string; includePrompt: boolean }): Promise<unknown>;
+  contextRaw(input: { sessionID: string; includePrompt: boolean }): Promise<
+    { data: { parts: Array<{ slot: string; text?: string }> } }
+    | { parts: Array<{ slot: string; text?: string }> }
+  >;
 }
 
 /**
- * Returns the last captured request, or a labeled preview if none was captured.
- * @param viewer RPC client for captured requests.
+ * Returns the last captured system instructions, or a labeled preview if none was captured.
+ * @param viewer RPC client for captured instructions.
  * @param context Client for OpenCode's experimental raw-context API.
  * @param sessionID The session to inspect.
  * @param location The session location used to select the RPC instance.
@@ -24,12 +27,15 @@ export async function readPrompt(
   location: unknown,
 ): Promise<{ title: string; text: string }> {
   const result = await viewer.get({ sessionID }, { location });
-  if (result.found) return { title: 'Latest assembled request', text: result.text };
+  if (result.found) return { title: 'Latest captured system instructions', text: result.text };
 
-  // The raw index includes system and tool text but only references message bodies.
+  // The experimental index also returns tool text; retain only system slices.
   const preview = await context.contextRaw({ sessionID, includePrompt: true });
+  const data = 'data' in preview ? preview.data : preview;
   return {
-    title: 'Context preview (not a captured request; message bodies excluded)',
-    text: JSON.stringify(preview, null, 2),
+    title: 'System instructions preview (not a capture)',
+    text: JSON.stringify({
+      system: data.parts.filter((part) => part.slot === 'system').map((part) => part.text),
+    }, null, 2),
   };
 }

@@ -25,15 +25,20 @@ function request(sessionID, text) {
 test('captures each session without mutating the request and replaces its previous snapshot', async () => {
   const { hook, get } = await setup();
   const event = request('one', 'original');
+  event.messages = [{ role: 'user', content: 'private conversation' }];
+  event.tools = { secret: { description: 'private tool' } };
+  event.options = { secret: 'private option' };
+  event.system[0].metadata = { private: 'excluded metadata' };
   const original = structuredClone(event);
   hook(event);
   assert.deepEqual(event, original);
+  assert.deepEqual(JSON.parse((await get({ sessionID: 'one' })).text), { system: ['original'] });
   event.system[0].text = 'later mutation';
-  assert.equal(JSON.parse((await get({ sessionID: 'one' })).text).system[0].text, 'original');
+  assert.equal(JSON.parse((await get({ sessionID: 'one' })).text).system[0], 'original');
   hook(request('two', 'other'));
   hook(request('one', 'new request'));
-  assert.equal(JSON.parse((await get({ sessionID: 'one' })).text).system[0].text, 'new request');
-  assert.equal(JSON.parse((await get({ sessionID: 'two' })).text).system[0].text, 'other');
+  assert.equal(JSON.parse((await get({ sessionID: 'one' })).text).system[0], 'new request');
+  assert.equal(JSON.parse((await get({ sessionID: 'two' })).text).system[0], 'other');
   assert.deepEqual(await get({ sessionID: 'missing' }), { found: false, text: '' });
 });
 
@@ -47,11 +52,11 @@ test('evicts the least recently captured session after five sessions', async () 
   assert.equal((await get({ sessionID: 'six' })).found, true);
 });
 
-test('an unserializable request does not block the model call or expose a stale snapshot', async () => {
+test('an unserializable system prompt does not block the model call or expose a stale snapshot', async () => {
   const { hook, get } = await setup();
   const event = request('one', 'first');
   hook(event);
-  event.options.circular = event.options;
+  event.system[0].text = 1n;
   assert.doesNotThrow(() => hook(event));
   assert.deepEqual(await get({ sessionID: 'one' }), { found: false, text: '' });
 });
