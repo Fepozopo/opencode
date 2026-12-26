@@ -34,4 +34,4 @@ fix(api): validate response before accessing properties
 Ensure the API handler checks for null/undefined responses before
 accessing properties to avoid runtime exceptions in edge cases.
 
-When ready, inspect the staged changes and generate the commit message(s) following the rules above.
+When ready, inspect the staged changes and generate the commit message(s) following the rules above. Make sure the main agent responds with only your commit message.
