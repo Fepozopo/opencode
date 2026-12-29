@@ -40,6 +40,11 @@
         "url": "https://mcp.cloudflare.com/mcp",
         "codemode": true,
       },
+      "aws-mcp": {
+        "type": "remote",
+        "url": "https://aws-mcp.us-east-1.api.aws/mcp",
+        "codemode": true,
+      },
     },
   },
 }
